@@ -142,7 +142,10 @@ function Linea({ code, l, pisos, alCambiar, guia, catalogoVacio }) {
         alAgregar={async (u) => { await api.picking.agregarFoto(code, l.id, u); await alCambiar(); }}
         alQuitar={async (u) => { await api.picking.quitarFoto(code, l.id, u); await alCambiar(); }} />
       {textoAgregada(l) && <p className="nota-suave"><span className="chip chip--aviso">{textoAgregada(l)}</span></p>}
-      {guia && !catalogoVacio && (
+      {guia && !catalogoVacio && guia.total === 0 && sacados.length === 0 && (
+        <p className="nota-suave">{guia.descartadas > 0 ? "Ventas descartó todas las opciones del catálogo." : "Sin coincidencias en el catálogo."}</p>
+      )}
+      {guia && !catalogoVacio && (guia.total > 0 || sacados.length > 0) && (
         <details className="opciones-cat" open={(guia.total > 0 && guia.total <= 3) || sacados.length > 0}>
           <summary>{guia.total === 0 ? (guia.descartadas > 0 ? "Ventas descartó todas las opciones del catálogo" : "Sin coincidencias en el catálogo") : `${guia.total} ${guia.total === 1 ? "opción" : "opciones"} en el catálogo`}{guia.total > 0 && guia.descartadas > 0 ? ` (${guia.descartadas} descartada${guia.descartadas === 1 ? "" : "s"} por ventas)` : ""}{sacados.length > 0 ? ` · sacado ${suma} de ${l.cantidad}` : ""}</summary>
           <ul>
@@ -166,14 +169,16 @@ function Linea({ code, l, pisos, alCambiar, guia, catalogoVacio }) {
           </ul>
         </details>
       )}
-      {!catalogoVacio && <AgregarOpcion buscar={buscarCatalogo} pisos={pisos} max={faltanteDeLinea(l, sacados)}
-        alAgregar={async (n) => cambiarSacados([...sacados.filter((s) => s.codigo !== n.codigo), { ...n, agregada: "almacen" }])} />}
-      <div className="linea__estado">
-        <span className={"chip chip--" + pk.estado}>{ESTADOS[pk.estado]}{pk.estado === "encontrado" && sacados.length > 0 ? ` · ${sacados.map((x) => `${x.cantidad} × ${x.codigo} (piso ${x.piso})`).join(" + ")} · ${pk.puntaje} pts` : pk.estado === "encontrado" && pk.piso != null ? ` · piso ${pk.piso} · ${pk.puntaje} pts` : ""}</span>
-        {l.modificadaTs && <span className="chip chip--aviso">Corregida por ventas</span>}
-        {distinta && <span className="chip chip--aviso">Trajo {pk.cantidadEncontrada} de {l.cantidad}</span>}
-      </div>
-      <div className="botones" role="group" aria-label={`Marcar ${l.descripcion}`}>
+      {(pk.estado === "encontrado" || l.modificadaTs || distinta) && (
+        <div className="linea__estado">
+          {pk.estado === "encontrado" && (sacados.length > 0 || pk.piso != null) && (
+            <span className="chip chip--encontrado">{sacados.length > 0 ? `${sacados.map((x) => `${x.cantidad} × ${x.codigo} (piso ${x.piso})`).join(" + ")} · ${pk.puntaje} pts` : `Piso ${pk.piso} · ${pk.puntaje} pts`}</span>
+          )}
+          {l.modificadaTs && <span className="chip chip--aviso">Corregida por ventas</span>}
+          {distinta && <span className="chip chip--aviso">Trajo {pk.cantidadEncontrada} de {l.cantidad}</span>}
+        </div>
+      )}
+      <div className="botones botones--estado" role="group" aria-label={`Marcar ${l.descripcion}`}>
         <button type="button" className={"btn" + (pk.estado === "buscando" ? " btn--sel" : "")} disabled={ocupada} onClick={() => estado("buscando")}>Buscando</button>
         {sacados.length === 0 && <button type="button" className={"btn" + (pk.estado === "encontrado" || eligiendoPiso ? " btn--sel" : "")} disabled={ocupada} onClick={() => setEligiendoPiso((v) => !v)}>Encontrado</button>}
         <button type="button" className={"btn" + (pk.estado === "no_encontrado" ? " btn--sel" : "")} disabled={ocupada} onClick={() => estado("no_encontrado")}>No hay</button>
@@ -187,20 +192,25 @@ function Linea({ code, l, pisos, alCambiar, guia, catalogoVacio }) {
           ))}
         </div>
       )}
-      <div className="botones botones--extra">
-        <label className="marca"><input type="checkbox" checked={pk.taller} disabled={ocupada} onChange={(e) => marcar({ taller: e.target.checked })} /> Pasó por taller</label>
-        <label className="marca"><input type="checkbox" checked={pk.reconocido === "muestra"} disabled={ocupada} onChange={(e) => marcar({ reconocido: e.target.checked ? "muestra" : null })} /> Por muestra</label>
-        <label className="marca"><input type="checkbox" checked={pk.reconocido === "foto"} disabled={ocupada} onChange={(e) => marcar({ reconocido: e.target.checked ? "foto" : null })} /> Por foto</label>
-        {pk.estado === "encontrado" && sacados.length === 0 && (
-          <label className="marca">Cantidad
-            <input className="num" type="number" min="1" value={pk.cantidadEncontrada ?? ""} disabled={ocupada}
-              onChange={(e) => e.target.value !== "" && marcar({ cantidadEncontrada: Number(e.target.value) })} />
-          </label>
-        )}
-      </div>
-      <input className="nota" type="text" maxLength={300} placeholder="Nota (opcional)" value={nota}
-        onChange={(e) => setNota(e.target.value)}
-        onBlur={() => { if (nota.trim() !== (pk.nota ?? "")) marcar({ nota }); }} />
+      <details className="mas" open={pk.taller || Boolean(pk.reconocido) || Boolean(pk.nota)}>
+        <summary>Más: taller, muestra, nota{!catalogoVacio ? ", otra opción" : ""}</summary>
+        <div className="botones botones--extra">
+          <label className="marca"><input type="checkbox" checked={pk.taller} disabled={ocupada} onChange={(e) => marcar({ taller: e.target.checked })} /> Pasó por taller</label>
+          <label className="marca"><input type="checkbox" checked={pk.reconocido === "muestra"} disabled={ocupada} onChange={(e) => marcar({ reconocido: e.target.checked ? "muestra" : null })} /> Por muestra</label>
+          <label className="marca"><input type="checkbox" checked={pk.reconocido === "foto"} disabled={ocupada} onChange={(e) => marcar({ reconocido: e.target.checked ? "foto" : null })} /> Por foto</label>
+          {pk.estado === "encontrado" && sacados.length === 0 && (
+            <label className="marca">Cantidad
+              <input className="num" type="number" min="1" value={pk.cantidadEncontrada ?? ""} disabled={ocupada}
+                onChange={(e) => e.target.value !== "" && marcar({ cantidadEncontrada: Number(e.target.value) })} />
+            </label>
+          )}
+        </div>
+        <input className="nota" type="text" maxLength={300} placeholder="Nota (opcional)" value={nota}
+          onChange={(e) => setNota(e.target.value)}
+          onBlur={() => { if (nota.trim() !== (pk.nota ?? "")) marcar({ nota }); }} />
+        {!catalogoVacio && <AgregarOpcion buscar={buscarCatalogo} pisos={pisos} max={faltanteDeLinea(l, sacados)}
+          alAgregar={async (n) => cambiarSacados([...sacados.filter((s) => s.codigo !== n.codigo), { ...n, agregada: "almacen" }])} />}
+      </details>
       {error && <p className="aviso-error" role="alert">{error}</p>}
     </li>
   );

@@ -37,7 +37,7 @@ export default function FotosLinea({ titulo = "Fotos", fotos = [], max = 5, alAg
 
   return (
     <div className="fotos" role="group" aria-label={`${titulo}${etiqueta ? ` de ${etiqueta}` : ""}`}>
-      <span className="fotos__titulo">{titulo}</span>
+      <span className="fotos__titulo">{titulo}{fotos.length ? ` (${fotos.length})` : ""}</span>
       {fotos.map((u) => (
         <span key={u} className="fotos__item">
           <a href={u} target="_blank" rel="noreferrer"><img src={miniaturaDe(u, 300)} alt="Foto" loading="lazy" /></a>
@@ -48,12 +48,12 @@ export default function FotosLinea({ titulo = "Fotos", fotos = [], max = 5, alAg
         <>
           {/* `capture` abre la cámara del teléfono directamente; en la computadora cae al selector de archivos. */}
           <label className={"btn fotos__agregar" + (subiendo ? " btn--ocupado" : "")}>
-            {subiendo ? "Subiendo…" : "📷 Tomar foto"}
+            {subiendo ? "Subiendo…" : "📷 Foto"}
             <input type="file" accept="image/*" capture="environment" hidden disabled={subiendo} onChange={elegir} data-origen="camara" />
           </label>
           {!subiendo && (
-            <label className="btn fotos__agregar">
-              🖼️ Galería
+            <label className="btn fotos__agregar" aria-label="Elegir de la galería" title="Galería">
+              🖼️
               <input type="file" accept="image/*" hidden onChange={elegir} data-origen="galeria" />
             </label>
           )}

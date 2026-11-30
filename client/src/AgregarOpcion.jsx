@@ -21,7 +21,7 @@ export default function AgregarOpcion({ buscar, pisos, max, alAgregar }) {
     finally { setOcupado(false); }
   }
 
-  if (!abierto) return <p><button type="button" className="btn" onClick={() => setAbierto(true)}>＋ Agregar otra opción</button></p>;
+  if (!abierto) return <button type="button" className="btn btn--ancho-m" onClick={() => setAbierto(true)}>＋ Agregar otra opción</button>;
   const tope = Math.max(1, max);
   const valido = o && Number.isInteger(Number(cantidad)) && Number(cantidad) >= 1 && Number(cantidad) <= tope && piso !== "";
   return (

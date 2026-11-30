@@ -196,3 +196,23 @@ select { font: inherit; color: var(--texto); background: var(--tarjeta); border:
 .buscador-cat__lista li { padding: 4px 0; border-bottom: 1px solid var(--borde); }
 .buscador-cat__lista small { color: var(--suave); }
 .sacar__pts { opacity: .8; font-size: .75rem; border: 1px solid rgba(128,128,128,.4); border-radius: 999px; padding: 2px 8px; }
+
+/* Almacén en teléfono: estado en tres botones iguales, fotos en una fila, lo secundario plegado en "Más". */
+.botones--estado { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.botones--estado > .btn { padding: 8px 4px; white-space: nowrap; }
+.mas { font-size: .9rem; }
+.mas > summary { cursor: pointer; color: var(--primario); min-height: 36px; display: flex; align-items: center; }
+.mas[open] > summary { margin-bottom: 6px; }
+.mas > * + * { margin-top: 8px; }
+.fotos__titulo { flex: 1 1 auto; }
+.fotos__agregar { white-space: nowrap; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.btn--ancho-m { width: 100%; }
+@media (max-width: 599px) {
+  .linea { padding: 10px 0; gap: 6px; }
+  .botones--extra { display: grid; grid-template-columns: 1fr; gap: 0; }
+  .sacar { display: grid; grid-template-columns: 44px 1fr 44px 1fr; gap: 6px 8px; }
+  .sacar__pts, .sacar > label { grid-column: 1 / -1; }
+  .sacar > label select { flex: 1; }
+  .sacar > .btn { min-height: 44px; }
+  .sacar__n { min-height: 44px; width: 100%; }
+}
