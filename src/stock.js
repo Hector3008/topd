@@ -63,9 +63,12 @@ export function productosDeHoja(valores) {
   const vistos = new Map();
   filas.forEach((fila, n) => {
     const nFila = n + 2;
-    const codigo = String(dato(fila, "codigo")).trim();
-    if (!codigo) return; // filas sin código (vacías) se ignoran, como en el siscore
-    if (!CODIGO_VALIDO.test(codigo)) return descartadas.push({ fila: nFila, codigo, error: "código inválido (1 a 40 caracteres: letras, números, punto, guion, guion bajo o barra)" });
+    // El código que ve el almacén es el de la hoja tal cual («ZM-401 rojo»); el catálogo no admite espacios, así que internamente
+    // cada espacio pasa a guion bajo («ZM-401_rojo»). Ese es el que identifica al ítem; el mostrado va en CODIGO_FORMATEADO.
+    const mostrado = String(dato(fila, "codigo")).trim().replace(/\s+/g, " ");
+    if (!mostrado) return; // filas sin código (vacías) se ignoran, como en el siscore
+    const codigo = mostrado.replace(/ /g, "_");
+    if (!CODIGO_VALIDO.test(codigo)) return descartadas.push({ fila: nFila, codigo: mostrado, error: "código inválido (1 a 40 caracteres: letras, números, espacio, punto, guion, guion bajo o barra)" });
     const k = codigo.toLowerCase();
     if (vistos.has(k)) return descartadas.push({ fila: nFila, codigo, error: `código repetido (ya está en la fila ${vistos.get(k)})` });
     vistos.set(k, nFila);
@@ -75,11 +78,11 @@ export function productosDeHoja(valores) {
     const equivalentes = texto(dato(fila, "equivalentes"), 500);
     const p = {
       codigo,
-      nombre: texto(dato(fila, "nombre"), 200) ?? codigo,
+      nombre: texto(dato(fila, "nombre"), 200) ?? mostrado,
       categoria: texto(dato(fila, "familia"), 60),
       precio: precio === null || precio < 0 ? null : Math.round(precio * 100) / 100,
       atributos: {
-        CODIGO_FORMATEADO: codigo,
+        CODIGO_FORMATEADO: mostrado,
         CODIGO: texto(dato(fila, "code"), 100),
         STOCK_LV: numero(dato(fila, "lv")),
         STOCK_SJL: numero(dato(fila, "sjl")),

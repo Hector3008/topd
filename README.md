@@ -237,3 +237,7 @@ El puntaje de una opción sacada puede valer **una vez** (fijo) o **por cada uni
 
 El puntaje base sale de la columna `PUNTAJE` del ítem o, si no tiene, del piso. Ejemplos con piso 3 = 3 puntos: 4 unidades fijas valen 3; acumuladas valen 12. Cada opción sacada guarda su base (`puntajeBase`) y su modo (`acumula`): si después cambian las unidades, el total sigue a las unidades; si cambia la hoja o la configuración, lo ya medido no se toca (las marcas anteriores a este corte quedan fijas). Una línea marcada «encontrado» con un solo piso y cantidad también acumula si la empresa lo pide. La guía de Almacén muestra «N pts c/u» en las opciones acumuladas.
 
+## Corte Z: códigos con espacios en la hoja de stock
+
+La hoja puede traer códigos con espacios («ZM-401 rojo», «ZM-8538105 brasil»). El catálogo no admite espacios en el código, así que la sincronización guarda internamente el código con **guion bajo** (`ZM-401_rojo`, el que identifica al ítem) y conserva el de la hoja tal cual en `CODIGO_FORMATEADO`, que es el que ven el almacén, la guía, los relacionales y las búsquedas. Varios espacios seguidos cuentan como uno, y «ZM-401 rojo» y «ZM-401_rojo» se consideran el mismo código (la segunda fila se descarta como repetida). Siguen siendo inválidos los caracteres fuera de letras, números, espacio, punto, guion, guion bajo y barra, y los códigos de más de 40 caracteres.
+

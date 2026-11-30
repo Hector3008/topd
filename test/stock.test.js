@@ -57,9 +57,15 @@ describe("stock: lectura de la hoja", () => {
     assert.throws(() => productosDeHoja([["X", "Y"], ["1", "2"]]), /DICTIONARY/);
   });
   it("ignora filas sin código; descarta código inválido o repetido con su número de fila", () => {
-    const r = productosDeHoja([ENC, fila("A-1"), fila(""), fila("a b"), fila("a-1")]);
+    const r = productosDeHoja([ENC, fila("A-1"), fila(""), fila("a?b"), fila("a-1")]);
     assert.equal(r.productos.length, 1);
     assert.deepEqual(r.descartadas.map((d) => d.fila), [4, 5]);
+  });
+  it("acepta códigos con espacios («ZM-401 rojo»): internamente con guion bajo, y se muestran como en la hoja", () => {
+    const r = productosDeHoja([ENC, fila("ZM-401 rojo"), fila("ZM-401  negro"), fila("ZM-401_rojo"), fila(" ZM-8538105 brasil ")]);
+    assert.deepEqual(r.productos.map((p) => [p.codigo, p.atributos.CODIGO_FORMATEADO]), [["ZM-401_rojo", "ZM-401 rojo"], ["ZM-401_negro", "ZM-401 negro"], ["ZM-8538105_brasil", "ZM-8538105 brasil"]]);
+    assert.deepEqual(r.descartadas.map((d) => d.fila), [4]); // ZM-401_rojo repite a «ZM-401 rojo»
+    assert.equal(productosDeHoja([ENC, fila("x".repeat(30) + " " + "y".repeat(20))]).descartadas.length, 1); // más de 40 caracteres
   });
   it("la huella cambia si cambia el stock y no si todo es igual", () => {
     const a = productosDeHoja([ENC, fila("A-1")]).productos[0].huella;
