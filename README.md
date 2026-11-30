@@ -241,3 +241,7 @@ El puntaje base sale de la columna `PUNTAJE` del ítem o, si no tiene, del piso.
 
 La hoja puede traer códigos con espacios («ZM-401 rojo», «ZM-8538105 brasil»). El catálogo no admite espacios en el código, así que la sincronización guarda internamente el código con **guion bajo** (`ZM-401_rojo`, el que identifica al ítem) y conserva el de la hoja tal cual en `CODIGO_FORMATEADO`, que es el que ven el almacén, la guía, los relacionales y las búsquedas. Varios espacios seguidos cuentan como uno, y «ZM-401 rojo» y «ZM-401_rojo» se consideran el mismo código (la segunda fila se descarta como repetida). Siguen siendo inválidos los caracteres fuera de letras, números, espacio, punto, guion, guion bajo y barra, y los códigos de más de 40 caracteres.
 
+
+## Corte AB: piso del ítem desde la hoja de stock
+
+La hoja `RESULT` puede traer una columna opcional **PISO** (`2`, `P2` o `piso 2`). Si no existe, el piso se toma de un `P2` o `piso 2` dentro de **UBICACION** (p. ej. «379 / P1»); una ubicación sin ese dato (p. ej. «A-12») no da piso. La guía lo expone como `piso` y, en Almacén, el selector de piso de cada opción aparece ya elegido (se puede cambiar) si ese piso está en la configuración de la empresa. Después de subir el corte hay que sincronizar el stock para que los ítems guarden su piso.

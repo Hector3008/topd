@@ -227,3 +227,15 @@ describe("stock: columna ACUMULA", () => {
   });
 });
 
+
+it("piso del ítem: columna PISO o «P2» dentro de la ubicación", async () => {
+  const { pisoDe } = await import("../src/stock.js");
+  assert.equal(pisoDe("3", ""), 3);
+  assert.equal(pisoDe("Piso 2", ""), 2);
+  assert.equal(pisoDe("", "379 / P1"), 1);
+  assert.equal(pisoDe("", "A-12 piso 4"), 4);
+  assert.equal(pisoDe("", "A-12"), null);
+  assert.equal(pisoDe("", "PASILLO 5"), null);
+  const { productos } = productosDeHoja([[...ENC, "PISO"], [...fila("LL-001", { UBICACION: "B / P2" }), ""]]);
+  assert.equal(productos[0].atributos.PISO, 2);
+});

@@ -21,6 +21,7 @@ export function opcionDeItem(i) {
     id: i.id ?? null, codigo: atr(i, "CODIGO_FORMATEADO") || i.codigo, descripcion: i.nombre,
     familia: atr(i, "FAMILIA"), subfamilia: atr(i, "SUBFAMILIA"), proveedor: atr(i, "PROVEEDOR"), marca: atr(i, "MARCA"),
     stockLV: atr(i, "STOCK_LV"), stockSJL: atr(i, "STOCK_SJL"), ubicacion: atr(i, "UBICACION"),
+    piso: Number.isInteger(i.atributos?.PISO) ? i.atributos.PISO : null, // piso donde está el ítem (preselecciona el piso al sacar)
     puntaje: Number.isFinite(i.atributos?.PUNTAJE) ? i.atributos.PUNTAJE : null, // puntos propios del ítem (null = rige el del piso)
     acumula: typeof i.atributos?.PUNTAJE_ACUMULA === "boolean" ? i.atributos.PUNTAJE_ACUMULA : null, // true = por unidad, false = fijo, null = lo que diga la empresa
     equivalentes: Array.isArray(eq) ? eq.join(", ") : String(eq ?? ""),

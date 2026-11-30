@@ -3,7 +3,7 @@
 //
 // Columnas de la hoja: DICTIONARY (código mostrado), CODE, LV, SJL, TOTAL, EQUIVALENTE + STOCK, NOMBRE COMERCIAL,
 // FAMILIA, SUBFAMILIA, PROVEEDOR, MARCA, UBICACION, PRECIO SUGERIDO, PUNTAJE (o PUNTAJE PICKING: puntos del picking de ese ítem; vacío =
-// rige el puntaje del piso). Solo se necesita DICTIONARY; las demás son opcionales.
+// rige el puntaje del piso), PISO (piso donde está el ítem; si falta se busca «P2» o «piso 2» dentro de UBICACION). Solo se necesita DICTIONARY; las demás son opcionales.
 import { createHash } from "node:crypto";
 import { normalizar } from "./guia.js";
 
@@ -11,9 +11,16 @@ export const COLUMNAS = Object.freeze({
   DICTIONARY: "codigo", CODE: "code", LV: "lv", SJL: "sjl", TOTAL: "total", "EQUIVALENTE + STOCK": "equivalentes",
   "NOMBRE COMERCIAL": "nombre", FAMILIA: "familia", SUBFAMILIA: "subfamilia", PROVEEDOR: "proveedor", MARCA: "marca",
   UBICACION: "ubicacion", "PRECIO SUGERIDO": "precio", PUNTAJE: "puntaje", "PUNTAJE PICKING": "puntaje",
-  ACUMULA: "acumula", "PUNTAJE ACUMULA": "acumula", "ACUMULA PUNTAJE": "acumula",
+  PISO: "piso", ACUMULA: "acumula", "PUNTAJE ACUMULA": "acumula", "ACUMULA PUNTAJE": "acumula",
 });
 const CODIGO_VALIDO = /^[A-Za-z0-9._\-/]{1,40}$/;
+/** Piso del ítem: la columna PISO, o un «P2» / «piso 2» dentro de la ubicación. Sin dato claro → null. */
+export function pisoDe(valor, ubicacion) {
+  const directo = String(valor ?? "").trim().match(/^(?:p|piso\s*)?(\d{1,2})$/i);
+  if (directo) return Number(directo[1]);
+  const m = String(ubicacion ?? "").match(/(?:^|[^A-Za-z0-9])(?:p|piso\s*)(\d{1,2})(?![A-Za-z0-9])/i);
+  return m ? Number(m[1]) : null;
+}
 export const ORIGEN = "hoja"; // marca de los productos que administra la hoja (los creados a mano no se desactivan solos)
 
 const clave = (s) => normalizar(s).trim().replace(/\s+/g, " ").toUpperCase();
@@ -93,6 +100,7 @@ export function productosDeHoja(valores) {
         PROVEEDOR: texto(dato(fila, "proveedor"), 200),
         MARCA: texto(dato(fila, "marca"), 200),
         UBICACION: texto(dato(fila, "ubicacion"), 200),
+        PISO: pisoDe(dato(fila, "piso"), dato(fila, "ubicacion")),
         PUNTAJE_ACUMULA: acumula(dato(fila, "acumula")), // true = puntaje por unidad; false = fijo por opción; null = rige el valor por defecto de la empresa
         PUNTAJE: pun === null || pun < 0 || pun > 1000 ? null : Math.round(pun * 100) / 100, // vacío o fuera de 0–1000: rige el del piso
         ORIGEN,

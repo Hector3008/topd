@@ -49,7 +49,7 @@ describe("guía de almacén: opciones del catálogo", () => {
     assert.deepEqual([r.opciones.length, r.total], [5, 30]);
   });
   it("opcionDeItem tolera ítems sin atributos", () => {
-    assert.deepEqual(opcionDeItem(item("X", "Algo")), { id: "i-X", codigo: "X", descripcion: "Algo", familia: "", subfamilia: "", proveedor: "", marca: "", stockLV: "", stockSJL: "", ubicacion: "", equivalentes: "", precioSugerido: null, puntaje: null, acumula: null });
+    assert.deepEqual(opcionDeItem(item("X", "Algo")), { id: "i-X", codigo: "X", descripcion: "Algo", familia: "", subfamilia: "", proveedor: "", marca: "", stockLV: "", stockSJL: "", ubicacion: "", equivalentes: "", precioSugerido: null, piso: null, puntaje: null, acumula: null });
   });
 });
 

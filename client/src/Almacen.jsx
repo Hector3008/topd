@@ -154,7 +154,7 @@ function Linea({ code, l, pisos, alCambiar, guia, catalogoVacio }) {
                 <b>{o.codigo}</b> · {[o.descripcion, o.familia, o.subfamilia].filter(Boolean).join(" / ")}
                 <small>{[o.ubicacion && `Ubicación: ${o.ubicacion}`, (o.stockLV !== "" || o.stockSJL !== "") && `Stock LV ${o.stockLV === "" ? "—" : o.stockLV} · SJL ${o.stockSJL === "" ? "—" : o.stockSJL}`, o.equivalentes && `Equivalentes: ${o.equivalentes}`].filter(Boolean).join(" · ")}</small>
                 <Sacar o={o} actual={sacadosDe(o.codigo)} pisos={pisos} max={l.cantidad - (suma - (sacadosDe(o.codigo)?.cantidad ?? 0))}
-                  piso={sacadosDe(o.codigo)?.piso ?? pisoElegido[o.codigo] ?? ""}
+                  piso={sacadosDe(o.codigo)?.piso ?? pisoElegido[o.codigo] ?? (pisos.some((x) => x.piso === o.piso) ? o.piso : "")}
                   alPiso={(p) => (sacadosDe(o.codigo) ? sacar(o, sacadosDe(o.codigo).cantidad, p) : setPisoElegido((x) => ({ ...x, [o.codigo]: p })))}
                   alCantidad={(c, p) => sacar(o, c, p)} />
               </li>
