@@ -180,6 +180,12 @@ export function createRouter({ core, puntajesPiso = PUNTAJES_PISO, dist = DIST_P
   router.get("/revision", ...deRevision, async (_req, res, next) => {
     try { res.json({ ...(await picking.puntajes()), proformas: await picking.listar({ estados: ["orden_revision"] }) }); } catch (e) { responderError(e, res, next); }
   });
+  router.post("/revision/:code/lineas/:lineaId/anular", ...deRevision, async (req, res, next) => {
+    try { res.json(await picking.anularLinea({ code: req.params.code, lineaId: req.params.lineaId, motivo: req.body?.motivo, usuarioId: req.auth.usuarioId })); } catch (e) { responderError(e, res, next); }
+  });
+  router.post("/revision/:code/devolver", ...deRevision, async (req, res, next) => {
+    try { res.json(await picking.devolverAlAlmacen({ code: req.params.code, motivo: req.body?.motivo, usuarioId: req.auth.usuarioId })); } catch (e) { responderError(e, res, next); }
+  });
   router.post("/revision/:code/cerrar", ...deRevision, async (req, res, next) => {
     try { res.json(await picking.cerrar({ code: req.params.code, ...quien(req) })); } catch (e) { responderError(e, res, next); }
   });

@@ -1,12 +1,14 @@
 import FotosLinea from "./FotosLinea.jsx";
 import AgregarOpcion from "./AgregarOpcion.jsx";
+import AnularLinea from "./AnularLinea.jsx";
 import { detalleLinea, dinero, faltanteDeLinea, fotosDeLinea, partesDeRevision, resultadoDeLinea, requiereAtencion, textoAgregada } from "./logica.js";
 
 // Líneas de una proforma en solo lectura: qué se pidió y qué pasó con cada una. Las que merecen atención se resaltan.
 // `marcas` (opcional): { [lineaId]: true } con casillas «revisé» que controla quien llama.
 // `opcion` (opcional): { pisos, buscar(texto), agregar(linea, opcion) } para sumar una opción a una línea desde la revisión.
+// `anular` (opcional): async (linea, motivo) para anular la línea desde la revisión (pide el motivo).
 // `fotos` (opcional): { agregar(lineaId, url), quitar(lineaId, url) } para que quien revisa agregue fotos de revisión.
-export default function LineasLectura({ lineas, marcas = null, alMarcar = null, fotos = null, opcion = null }) {
+export default function LineasLectura({ lineas, marcas = null, alMarcar = null, fotos = null, opcion = null, anular = null }) {
   return (
     <ul className="lineas">
       {lineas.map((l) => (
@@ -30,6 +32,7 @@ export default function LineasLectura({ lineas, marcas = null, alMarcar = null, 
           <FotosLinea titulo="Fotos de la revisión" fotos={fotosDeLinea(l).revision} max={10} etiqueta={l.descripcion}
             alAgregar={fotos ? (u) => fotos.agregar(l.id, u) : null} alQuitar={fotos ? (u) => fotos.quitar(l.id, u) : null} />
           {opcion && <AgregarOpcion buscar={opcion.buscar} pisos={opcion.pisos} max={faltanteDeLinea(l)} alAgregar={(n) => opcion.agregar(l, n)} />}
+          {anular && lineas.length > 1 && <AnularLinea descripcion={l.descripcion} alAnular={(motivo) => anular(l, motivo)} />}
           {marcas && (
             <ul className="revision-partes">
               {partesDeRevision(l).map((x) => (

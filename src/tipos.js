@@ -5,6 +5,8 @@
 // como en siscore. No hay "promoción" a otro documento (5.71).
 //
 //   borrador ─► cotizacion ─► orden_salida ─► orden_revision ─► cerrada
+//                                  ▲               │
+//                                  └── devuelta ───┘  (la revisión lo regresa al almacén, con motivo)
 //      │            │
 //      │            ├─► rechazada (motivo)     salida final: el cliente no aceptó
 //      │            └─► vencida   (motivo)     salida final: pasó la vigencia
@@ -38,7 +40,7 @@ export const TIPO_PROFORMA = Object.freeze({
     borrador: ["cotizacion", "orden_salida", "descartado"],
     cotizacion: ["orden_salida", "rechazada", "vencida"],
     orden_salida: ["orden_revision"],
-    orden_revision: ["cerrada"],
+    orden_revision: ["cerrada", "orden_salida"], // orden_salida: la revisión devuelve el pedido al almacén (con motivo; la ruta exige el permiso de revisión)
   },
   permisos: {
     cotizacion: ESTACIONES.creacion,

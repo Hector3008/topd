@@ -18,7 +18,7 @@ function entorno(extra = {}) {
         if (esperaVersion !== undefined && esperaVersion !== d.version) { const e = new Error("conflicto"); e.codigo = "CONFLICTO_VERSION"; throw e; }
         d.payload = { ...d.payload, doc }; d.version += 1; return d;
       },
-      async transicionar({ code, a, motivo, esperaVersion }) { const d = docs.get(code); if (esperaVersion !== undefined && esperaVersion !== d.version) throw new Error("conflicto"); d.estado = a; if (motivo) d.motivo = motivo; return d; },
+      async transicionar({ code, a, motivo, esperaVersion, doc }) { const d = docs.get(code); if (esperaVersion !== undefined && esperaVersion !== d.version) throw new Error("conflicto"); d.estado = a; if (doc) { d.payload = { ...d.payload, doc }; d.version += 1; } if (motivo) d.motivo = motivo; return d; },
     },
     modelos: {
       Evento: { async create(e) { eventos.push(e); } },
@@ -91,6 +91,33 @@ describe("servicio de picking (núcleo falso)", () => {
 
     assert.equal((await svc.cerrar({ code, usuarioId: "u3", permisos: [] })).estado, "cerrada");
     assert.equal((await svc.listar({ estados: ["cerrada"], recientes: true })).length, 1);
+  });
+
+  it("revisión: anula una línea con motivo y devuelve el pedido al almacén", async () => {
+    const { svc, docs, eventos } = entorno();
+    const lineas = [{ cantidad: 2, descripcion: "bendix", precioUnitario: 5 }, { cantidad: 1, descripcion: "portadiodo", precioUnitario: 9 }];
+    const code = (await docs.get(await svc.crearOrden({ cabecera: { cliente: "Pedalco" }, lineas, usuarioId: "u1", permisos: [] }))).code;
+    await falla(svc.anularLinea({ code, lineaId: "L2", motivo: "no hay", usuarioId: "u3" }), "ESTADO_NO_REVISION"); // aún en el almacén
+    await svc.marcar({ code, lineaId: "L1", cambio: { estado: "encontrado", piso: 3 }, usuarioId: "u2" });
+    await svc.marcar({ code, lineaId: "L2", cambio: { estado: "no_encontrado" }, usuarioId: "u2" });
+    await svc.listoParaRevision({ code, usuarioId: "u2", permisos: [] });
+
+    await falla(svc.anularLinea({ code, lineaId: "L2", motivo: " ", usuarioId: "u3" }), "MOTIVO_REQUERIDO");
+    await falla(svc.anularLinea({ code, lineaId: "L9", motivo: "no existe", usuarioId: "u3" }), "LINEA_NO_ENCONTRADA");
+    await svc.anularLinea({ code, lineaId: "L2", motivo: "El cliente ya no lo quiere", usuarioId: "u3" });
+    const [p] = await svc.listar({ estados: ["orden_revision"] });
+    assert.deepEqual(p.lineas.map((l) => l.id), ["L1"]);
+    assert.equal(docs.get(code).payload.doc.lineas[1].anuladaEn.motivo, "El cliente ya no lo quiere");
+    assert.ok(eventos.some((e) => e.tipo === "picking.linea_anulada" && e.datos.lineaId === "L2"));
+    await falla(svc.anularLinea({ code, lineaId: "L2", motivo: "otra vez", usuarioId: "u3" }), "LINEA_NO_ENCONTRADA");
+    await falla(svc.anularLinea({ code, lineaId: "L1", motivo: "última", usuarioId: "u3" }), "ULTIMA_LINEA");
+
+    await falla(svc.devolverAlAlmacen({ code, motivo: "", usuarioId: "u3" }), "MOTIVO_REQUERIDO");
+    const r = await svc.devolverAlAlmacen({ code, motivo: "Falta revisar el piso", usuarioId: "u3" });
+    assert.equal(r.estado, "orden_salida");
+    assert.equal(docs.get(code).payload.doc.devoluciones[0].motivo, "Falta revisar el piso");
+    assert.equal((await svc.activas()).length, 1); // vuelve a la lista del almacén con lo marcado
+    await falla(svc.devolverAlAlmacen({ code, motivo: "otra vez", usuarioId: "u3" }), "ESTADO_NO_REVISION");
   });
 
   it("rechaza orígenes y líneas inválidas al crear", async () => {

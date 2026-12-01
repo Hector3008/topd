@@ -26,7 +26,7 @@ describe("tipo proforma de topd", () => {
     assert.deepEqual(t.borrador.sort(), ["cotizacion", "descartado", "orden_salida"]);
     assert.deepEqual(t.cotizacion.sort(), ["orden_salida", "rechazada", "vencida"]);
     assert.deepEqual(t.orden_salida, ["orden_revision"]);
-    assert.deepEqual(t.orden_revision, ["cerrada"]);
+    assert.deepEqual(t.orden_revision, ["cerrada", "orden_salida"]);
     assert.equal(t.cerrada, undefined);
   });
 

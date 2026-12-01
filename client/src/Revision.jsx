@@ -3,6 +3,7 @@ import { api, mensajeDeError } from "./api.js";
 import { haceCuanto, partesDeRevision, pisosDe, requiereAtencion, resumenEntrega } from "./logica.js";
 import AgregarItem from "./AgregarItem.jsx";
 import FotosLinea from "./FotosLinea.jsx";
+import AnularLinea from "./AnularLinea.jsx";
 
 const buscarCatalogo = async (texto) => (await api.revision.opciones([{ k: "q", descripcion: texto }])).lineas?.q ?? { opciones: [], total: 0 };
 import { useSondeo } from "./useSondeo.js";
@@ -66,7 +67,8 @@ function Pedido({ p, pisos, ahora, abierta, alAbrir, alCerrar }) {
       {abierta && (
         <div className="tarjeta__cuerpo">
           {resumenEntrega(p.cabecera) && <p className="entrega">{resumenEntrega(p.cabecera)}</p>}
-          <LineasLectura lineas={p.lineas} marcas={marcas} alMarcar={(id, v) => setMarcas((m) => ({ ...m, [id]: v }))}
+          <LineasLectura lineas={p.lineas} marcas={marcas}
+            anular={async (l, motivo) => { await api.revision.anularLinea(p.code, l.id, motivo); await alCerrar(); }} alMarcar={(id, v) => setMarcas((m) => ({ ...m, [id]: v }))}
             opcion={{
               pisos, buscar: buscarCatalogo,
               // Suma la opción a lo ya sacado de la línea (el servidor solo deja corregir `sacados` en la revisión)
@@ -85,6 +87,8 @@ function Pedido({ p, pisos, ahora, abierta, alAbrir, alCerrar }) {
             alQuitar={async (url) => { await api.revision.quitarFotoDespacho(p.code, url); await alCerrar(); }} />
           <AgregarItem buscar={buscarCatalogo} pisos={pisos} exigirPiso alAgregar={async (cuerpo) => { await api.revision.agregarLinea(p.code, cuerpo); await alCerrar(); }} />
           {error && <p className="aviso-error" role="alert">{error}</p>}
+          <AnularLinea descripcion={p.code} etiqueta="Devolver el pedido al almacén" verbo="Devolver"
+            alAnular={async (motivo) => { await api.revision.devolver(p.code, motivo); await alCerrar(); }} />
           <button type="button" className="btn btn--primario btn--ancho" disabled={!todas || enviando} onClick={cerrar}>
             {enviando ? "Cerrando…" : todas ? "Validar y cerrar pedido" : `Faltan ${faltan} por revisar`}
           </button>

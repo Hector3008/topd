@@ -111,6 +111,8 @@ export function crearServicioPicking({ core, Picking, Config = null, puntajesPis
           code: d.code, estado: d.estado, version: d.version, editable: ESTADOS_EDITABLES.includes(d.estado), creadaTs: d.createdAt, actualizadaTs: d.updatedAt,
           cabecera: d.payload?.doc?.cabecera ?? {}, origenCarga: d.payload?.doc?.origenCarga ?? "manual", emisor: d.payload?.doc?.emisor ?? null,
           lineas, avance: resumenAvance(lineas),
+          // Última devolución desde la revisión (motivo), para que el almacén sepa por qué volvió
+          devuelta: (d.payload?.doc?.devoluciones ?? []).at(-1) ?? null,
           fotosDespacho: (despachos.find((x) => x.code === d.code)?.fotos ?? []).map((f) => f.url),
           // Los pagos solo salen donde hace falta (bandeja): el almacén no los necesita
           ...(conPagos && { pagos: d.payload?.doc?.pagos ?? [] }),
@@ -134,6 +136,48 @@ export function crearServicioPicking({ core, Picking, Config = null, puntajesPis
         catch (e) { console.error("topd: no se pudieron guardar los relacionales de", code, e); }
       }
       return { code, estado: nuevo.estado, ...(relacionales && { relacionales: relacionalesFilas }) };
+    },
+
+    /**
+     * Revisión: anula una línea del pedido (con motivo). Pasa a `anulada` en el documento (nueva versión), deja de buscarse y de
+     * revisarse y se borra su avance de picking (queda el evento). Siempre debe quedar al menos una línea.
+     */
+    async anularLinea({ code, lineaId, motivo, usuarioId }) {
+      const doc = await cargarProforma(code);
+      if (doc.estado !== ESTADO_REVISION)
+        throw new ErrorPicking("ESTADO_NO_REVISION", `La proforma ${code} está en '${doc.estado}': solo se anulan líneas mientras está en revisión`);
+      const razon = String(motivo ?? "").trim().slice(0, 200);
+      if (razon.length < 3) throw new ErrorPicking("MOTIVO_REQUERIDO", "Escribe el motivo de la anulación (mínimo 3 letras)");
+      const d = doc.payload?.doc ?? {};
+      const todas = (d.lineas ?? []).map((l, i) => ({ ...l, id: l.id ?? `L${i + 1}` }));
+      const linea = todas.find((l) => l.id === lineaId && !l.anulada);
+      if (!linea) throw new ErrorPicking("LINEA_NO_ENCONTRADA", `La proforma ${code} no tiene la línea ${lineaId} (o ya está anulada)`);
+      if (todas.filter((l) => !l.anulada).length <= 1)
+        throw new ErrorPicking("ULTIMA_LINEA", "Es la única línea del pedido: devuélvelo al almacén o pide a ventas que lo descarte");
+      const ahora = new Date();
+      const lineas = todas.map((l) => (l.id === lineaId ? { ...l, anulada: true, anuladaEn: { etapa: "revision", motivo: razon, porId: usuarioId ?? null, ts: ahora } } : l));
+      const nuevo = await documentos.nuevaVersion({ code, usuarioId, esperaVersion: doc.version, doc: { ...d, lineas } });
+      await Picking.deleteMany({ code, lineaId: { $in: [lineaId] } });
+      await registrarEvento("picking.linea_anulada", { code, usuarioId, estacion: "revision", datos: { lineaId, motivo: razon, cantidad: linea.cantidad, descripcion: linea.descripcion, version: nuevo.version } });
+      return { code, lineaId, version: nuevo.version };
+    },
+
+    /**
+     * Revisión: devuelve el pedido al almacén (orden_revision → orden_salida) con un motivo. Se conserva lo marcado; el almacén
+     * corrige y vuelve a pasarlo a revisión, y ventas puede editarlo mientras está de vuelta. El motivo queda en el documento.
+     */
+    async devolverAlAlmacen({ code, motivo, usuarioId }) {
+      const doc = await cargarProforma(code);
+      if (doc.estado !== ESTADO_REVISION)
+        throw new ErrorPicking("ESTADO_NO_REVISION", `La proforma ${code} está en '${doc.estado}': no está para revisar`);
+      const razon = String(motivo ?? "").trim().slice(0, 200);
+      if (razon.length < 3) throw new ErrorPicking("MOTIVO_REQUERIDO", "Escribe el motivo de la devolución (mínimo 3 letras)");
+      const d = doc.payload?.doc ?? {};
+      const devoluciones = [...(Array.isArray(d.devoluciones) ? d.devoluciones : []), { motivo: razon, porId: usuarioId ?? null, ts: new Date() }].slice(-20);
+      // `sistema`: la ruta ya exigió el permiso de revisión; el motor pediría el de creación para entrar a orden_salida
+      const nuevo = await documentos.transicionar({ code, a: "orden_salida", usuarioId, sistema: true, esperaVersion: doc.version, doc: { ...d, devoluciones } });
+      await registrarEvento("picking.devuelta", { code, usuarioId, estacion: "revision", datos: { motivo: razon, version: nuevo.version } });
+      return { code, estado: nuevo.estado, version: nuevo.version };
     },
 
     /**

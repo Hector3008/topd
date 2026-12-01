@@ -245,3 +245,12 @@ La hoja puede traer códigos con espacios («ZM-401 rojo», «ZM-8538105 brasil�
 ## Corte AB: piso del ítem desde la hoja de stock
 
 La hoja `RESULT` puede traer una columna opcional **PISO** (`2`, `P2` o `piso 2`). Si no existe, el piso se toma de un `P2` o `piso 2` dentro de **UBICACION** (p. ej. «379 / P1»); una ubicación sin ese dato (p. ej. «A-12») no da piso. La guía lo expone como `piso` y, en Almacén, el selector de piso de cada opción aparece ya elegido (se puede cambiar) si ese piso está en la configuración de la empresa. Después de subir el corte hay que sincronizar el stock para que los ítems guarden su piso.
+
+## Corte AC: anular líneas y devolver el pedido desde Revisión
+
+Antes, un pedido en `orden_revision` no se podía cambiar: si una línea no debía despacharse, quedaba bloqueado. Ahora, en la estación Revisión (permiso `estacion:revision`):
+
+- `POST /topd/revision/:code/lineas/:lineaId/anular` `{ motivo }`: la línea queda `anulada` en una nueva versión del documento (con motivo, quién y cuándo en `anuladaEn`), se borra su avance de picking y deja de revisarse. Siempre debe quedar al menos una línea (`ULTIMA_LINEA`).
+- `POST /topd/revision/:code/devolver` `{ motivo }`: `orden_revision → orden_salida`. Se conserva lo marcado, el motivo queda en `devoluciones` del documento y el almacén lo ve como «Devuelto desde revisión: …». Mientras está de vuelta, ventas puede editarlo y el almacén volver a pasarlo a revisión.
+
+Eventos: `picking.linea_anulada`, `picking.devuelta`. La tabla de transiciones agrega `orden_revision → orden_salida`.

@@ -66,6 +66,7 @@ function Proforma({ p, pisos, ahora, abierta, alAbrir, alCambiar }) {
       </button>
       {abierta && (
         <div className="tarjeta__cuerpo">
+          {p.devuelta && <p className="aviso-error" role="status">Devuelto desde revisión: {p.devuelta.motivo}</p>}
           {resumenEntrega(p.cabecera) && <p className="entrega">{resumenEntrega(p.cabecera)}</p>}
           <ul className="lineas">
             {p.lineas.map((l) => <Linea key={l.id} code={p.code} l={l} pisos={pisos} alCambiar={alCambiar} guia={op.porLinea[l.id]} catalogoVacio={op.total === 0} />)}

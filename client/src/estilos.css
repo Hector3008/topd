@@ -216,3 +216,8 @@ select { font: inherit; color: var(--texto); background: var(--tarjeta); border:
   .sacar > .btn { min-height: 44px; }
   .sacar__n { min-height: 44px; width: 100%; }
 }
+
+/* Anular línea / devolver pedido (revisión) */
+.btn--peligro { color: var(--peligro, #b3261e); border-color: currentColor; }
+.anular { display: grid; gap: 6px; margin: 6px 0; }
+.anular input { width: 100%; min-height: 44px; }

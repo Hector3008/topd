@@ -86,6 +86,8 @@ export const api = {
   revision: {
     pendientes: () => pedir("GET", "topd/revision"),
     cerrar: (code) => pedir("POST", `topd/revision/${enc(code)}/cerrar`, {}),
+    anularLinea: (code, lineaId, motivo) => pedir("POST", `topd/revision/${enc(code)}/lineas/${enc(lineaId)}/anular`, { motivo }),
+    devolver: (code, motivo) => pedir("POST", `topd/revision/${enc(code)}/devolver`, { motivo }),
     opciones: (lineas) => pedir("POST", "topd/revision/opciones", { lineas }),
     agregarFotoDespacho: (code, url) => pedir("POST", `topd/revision/${enc(code)}/despacho/fotos`, { url }),
     quitarFotoDespacho: (code, url) => pedir("DELETE", `topd/revision/${enc(code)}/despacho/fotos`, { url }),
