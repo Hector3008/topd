@@ -28,6 +28,7 @@ describe("pdf", () => {
     for (const b of [await proformaPdf(p), await guiaAlmacenPdf(p, op), await guiaRevisionPdf(p)]) {
       assert.equal(b.subarray(0, 5).toString(), "%PDF-");
       assert.ok(b.length > 1500);
+      assert.equal((b.toString("latin1").match(/\/Type \/Page\b/g) ?? []).length, 1, "una sola hoja: sin hoja en blanco al final");
     }
     const largo = { ...p, lineas: Array.from({ length: 80 }, (_, i) => ({ id: `L${i}`, cantidad: 1, descripcion: `línea ${i}`, precioUnitario: 1, picking: { estado: "pendiente", sacados: [] } })) };
     const b = await proformaPdf(largo);

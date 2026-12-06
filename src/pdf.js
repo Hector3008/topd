@@ -59,9 +59,13 @@ function pies(doc, texto) {
   for (let i = start; i < start + count; i++) {
     doc.switchToPage(i);
     const y = doc.page.height - doc.page.margins.bottom + 6;
+    // El pie cae dentro del margen inferior: con ese margen activo, pdfkit abre una hoja nueva por cada texto (hojas en blanco al final).
+    const margenInferior = doc.page.margins.bottom;
+    doc.page.margins.bottom = 0;
     doc.font("Helvetica").fontSize(7.5).fillColor(SUAVE);
     doc.text(limpiar(texto), doc.page.margins.left, y, { width: ancho(doc) / 2, lineBreak: false });
     doc.text(`Página ${i - start + 1} de ${count}`, doc.page.margins.left + ancho(doc) / 2, y, { width: ancho(doc) / 2, align: "right", lineBreak: false });
+    doc.page.margins.bottom = margenInferior;
   }
 }
 
