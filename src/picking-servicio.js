@@ -329,6 +329,18 @@ export function crearServicioPicking({ core, Picking, Config = null, puntajesPis
     },
 
     /** Una proforma completa, tal como se cargó (con líneas tachadas), para volver a abrirla en el formulario. */
+    /** Todo lo que necesitan los PDF de una proforma: documento, líneas vigentes (sin anuladas) y el avance del almacén. */
+    async paraPdf({ code }) {
+      const doc = await cargarProforma(code);
+      const d = doc.payload?.doc ?? {};
+      const filas = await Picking.find({ code }).lean();
+      return {
+        code: doc.code, estado: doc.estado, version: doc.version, creadaTs: doc.createdAt,
+        cabecera: d.cabecera ?? {}, pagos: d.pagos ?? [], emisor: d.emisor ?? null, devuelta: (d.devoluciones ?? []).at(-1) ?? null,
+        lineas: combinarAvance(lineasDelDocumento(doc), filas),
+      };
+    },
+
     async obtener({ code }) {
       const doc = await cargarProforma(code);
       const d = doc.payload?.doc ?? {};

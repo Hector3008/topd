@@ -1,3 +1,4 @@
+import DescargasPdf from "./DescargasPdf.jsx";
 import { useEffect, useRef, useState } from "react";
 import { api, mensajeDeError } from "./api.js";
 import { useSondeo } from "./useSondeo.js";
@@ -66,6 +67,7 @@ function Proforma({ p, pisos, ahora, abierta, alAbrir, alCambiar }) {
       </button>
       {abierta && (
         <div className="tarjeta__cuerpo">
+          <DescargasPdf code={p.code} items={[["picking", "", "Guía de almacén PDF"]]} />
           {p.devuelta && <p className="aviso-error" role="status">Devuelto desde revisión: {p.devuelta.motivo}</p>}
           {resumenEntrega(p.cabecera) && <p className="entrega">{resumenEntrega(p.cabecera)}</p>}
           <ul className="lineas">

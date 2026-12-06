@@ -221,3 +221,7 @@ select { font: inherit; color: var(--texto); background: var(--tarjeta); border:
 .btn--peligro { color: var(--peligro, #b3261e); border-color: currentColor; }
 .anular { display: grid; gap: 6px; margin: 6px 0; }
 .anular input { width: 100%; min-height: 44px; }
+
+/* Descargas en PDF */
+.descargas { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.descargas .btn { text-decoration: none; min-height: 40px; display: inline-flex; align-items: center; }

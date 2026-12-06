@@ -1,3 +1,4 @@
+import DescargasPdf from "./DescargasPdf.jsx";
 import { useState } from "react";
 import { api } from "./api.js";
 import { ESTADOS_PROFORMA, coincideBusqueda, haceCuanto } from "./logica.js";
@@ -48,6 +49,7 @@ export default function Proformas({ alEditar }) {
                     ? <button type="button" className="btn btn--primario" onClick={() => alEditar(p.code)}>Editar</button>
                     : <span className="nota-suave">Ya no se puede editar</span>}
                 </div>
+                <DescargasPdf code={p.code} items={[["proformas", "", "Proforma PDF"], ["proformas", "guia", "Guía de almacén PDF"]]} />
               </li>
             ))}
           </ul>

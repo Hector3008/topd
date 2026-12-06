@@ -67,6 +67,8 @@ const enc = encodeURIComponent;
 /** Enlace de descarga de la plantilla de Excel (un GET normal: la sesión viaja en la cookie). */
 export const urlRelacionales = (f) => `${BASE}topd/relacionales/descarga.xlsx?${new URLSearchParams(Object.fromEntries(Object.entries(f).filter(([, v]) => v)))}`;
 export const urlPlantilla = BASE + "topd/proformas/plantilla.xlsx";
+/** PDF de una proforma según la estación (un GET normal: la sesión viaja en la cookie). */
+export const urlPdf = (estacion, code, hoja = "") => `${BASE}topd/${estacion}/${encodeURIComponent(code)}/pdf${hoja ? `?hoja=${hoja}` : ""}`;
 
 export const api = {
   yo: async () => normalizarYo(await pedir("GET", "auth/yo")),

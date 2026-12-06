@@ -1,3 +1,4 @@
+import DescargasPdf from "./DescargasPdf.jsx";
 import { useState } from "react";
 import { api, mensajeDeError } from "./api.js";
 import { haceCuanto, partesDeRevision, pisosDe, requiereAtencion, resumenEntrega } from "./logica.js";
@@ -66,6 +67,7 @@ function Pedido({ p, pisos, ahora, abierta, alAbrir, alCerrar }) {
       </button>
       {abierta && (
         <div className="tarjeta__cuerpo">
+          <DescargasPdf code={p.code} items={[["revision", "", "Guía de revisión PDF"]]} />
           {resumenEntrega(p.cabecera) && <p className="entrega">{resumenEntrega(p.cabecera)}</p>}
           <LineasLectura lineas={p.lineas} marcas={marcas}
             anular={async (l, motivo) => { await api.revision.anularLinea(p.code, l.id, motivo); await alCerrar(); }} alMarcar={(id, v) => setMarcas((m) => ({ ...m, [id]: v }))}

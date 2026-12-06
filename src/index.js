@@ -16,6 +16,7 @@ import { PUNTAJES_PISO } from "./picking.js";
 import { crearLector, ErrorOcr } from "./ocr.js";
 import { leerArchivo, ErrorArchivo, MAX_BYTES_ARCHIVO } from "./archivo.js";
 import { crearPlantilla, NOMBRE_PLANTILLA } from "./plantilla.js";
+import { proformaPdf, guiaAlmacenPdf, guiaRevisionPdf } from "./pdf.js";
 
 export { TIPO_PROFORMA, ESTACIONES, MOTIVOS_DESCARTE, MOTIVOS_RECHAZO, MOTIVOS_VENCIMIENTO } from "./tipos.js";
 export { CAMPOS_REPUESTO } from "./catalogo.js";
@@ -247,6 +248,37 @@ export function createRouter({ core, puntajesPiso = PUNTAJES_PISO, dist = DIST_P
       res.set({ "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Content-Disposition": `attachment; filename="${NOMBRE_PLANTILLA}"`, "Cache-Control": "no-store" });
       res.send(await crearPlantilla());
     } catch (e) { next(e); }
+  });
+  // PDF según la estación: cada ruta lleva el permiso de su estación. `?ver=1` lo abre en el navegador en vez de descargarlo.
+  const enviarPdf = (req, res, buffer, nombre) => {
+    res.set({ "Content-Type": "application/pdf", "Content-Disposition": `${req.query.ver ? "inline" : "attachment"}; filename="${nombre}"`, "Cache-Control": "no-store", "Content-Length": buffer.length });
+    res.end(buffer);
+  };
+  const pdfGuiaAlmacen = async (req) => {
+    const p = await picking.paraPdf({ code: req.params.code });
+    const r = await guia.opciones({ empresaId: req.auth.empresaId, lineas: p.lineas.map((l) => ({ k: l.id, descripcion: l.descripcion, codMax: l.codMax, excluir: Array.isArray(l.descartadas) ? l.descartadas : [] })) });
+    return guiaAlmacenPdf(p, r.lineas);
+  };
+  router.get("/proformas/:code/pdf", ...deCreacion, async (req, res, next) => {
+    try {
+      const nombre = `${req.params.code}`.replace(/[^A-Za-z0-9._-]/g, "");
+      if (req.query.hoja === "guia") return enviarPdf(req, res, await pdfGuiaAlmacen(req), `guia-almacen-${nombre}.pdf`);
+      enviarPdf(req, res, await proformaPdf(await picking.paraPdf({ code: req.params.code })), `proforma-${nombre}.pdf`);
+    } catch (e) { responderError(e, res, next); }
+  });
+  router.get("/picking/:code/pdf", ...deProduccion, async (req, res, next) => {
+    try { enviarPdf(req, res, await pdfGuiaAlmacen(req), `guia-almacen-${req.params.code.replace(/[^A-Za-z0-9._-]/g, "")}.pdf`); } catch (e) { responderError(e, res, next); }
+  });
+  router.get("/revision/:code/pdf", ...deRevision, async (req, res, next) => {
+    try { enviarPdf(req, res, await guiaRevisionPdf(await picking.paraPdf({ code: req.params.code })), `guia-revision-${req.params.code.replace(/[^A-Za-z0-9._-]/g, "")}.pdf`); } catch (e) { responderError(e, res, next); }
+  });
+  router.get("/bandeja/:code/pdf", ...deBandeja, async (req, res, next) => {
+    try {
+      const nombre = `${req.params.code}`.replace(/[^A-Za-z0-9._-]/g, "");
+      const p = await picking.paraPdf({ code: req.params.code });
+      if (req.query.hoja === "revision") return enviarPdf(req, res, await guiaRevisionPdf(p), `guia-revision-${nombre}.pdf`);
+      enviarPdf(req, res, await proformaPdf(p), `proforma-${nombre}.pdf`);
+    } catch (e) { responderError(e, res, next); }
   });
   router.get("/proformas/:code", ...deCreacion, async (req, res, next) => {
     try { res.json(await picking.obtener({ code: req.params.code })); } catch (e) { responderError(e, res, next); }

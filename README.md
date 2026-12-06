@@ -254,3 +254,16 @@ Antes, un pedido en `orden_revision` no se podía cambiar: si una línea no deb�
 - `POST /topd/revision/:code/devolver` `{ motivo }`: `orden_revision → orden_salida`. Se conserva lo marcado, el motivo queda en `devoluciones` del documento y el almacén lo ve como «Devuelto desde revisión: …». Mientras está de vuelta, ventas puede editarlo y el almacén volver a pasarlo a revisión.
 
 Eventos: `picking.linea_anulada`, `picking.devuelta`. La tabla de transiciones agrega `orden_revision → orden_salida`.
+
+## Corte AD: PDF de proformas y guías según la estación
+
+Cada estación baja en PDF lo que le toca (pdfkit en el servidor, sin navegador; cada ruta pide el permiso de su estación y se abre con un GET normal, con la sesión en la cookie):
+
+| Estación | Ruta | PDF |
+| --- | --- | --- |
+| Creación | `GET /topd/proformas/:code/pdf` y `?hoja=guia` | Proforma (con precios, IGV 18 % incluido en factura y boleta, pagos) y guía de almacén |
+| Almacén | `GET /topd/picking/:code/pdf` | Guía de almacén: pedido y opciones del catálogo (sin las descartadas), sin precios, con cuadros para marcar |
+| Revisión | `GET /topd/revision/:code/pdf` | Guía de revisión: pedido contra lo sacado por opción, piso, taller/muestra/nota, firmas |
+| Bandeja | `GET /topd/bandeja/:code/pdf` y `?hoja=revision` | Proforma y guía de revisión |
+
+`?ver=1` lo abre en el navegador en vez de descargarlo. Las líneas anuladas no salen. Las fuentes estándar del PDF solo traen Latin-1: emojis y símbolos salen como «?».

@@ -1,3 +1,4 @@
+import DescargasPdf from "./DescargasPdf.jsx";
 import { useState } from "react";
 import { api } from "./api.js";
 import { COMPROBANTES, ESTADOS_PROFORMA, FORMAS_PAGO, coincideBusqueda, dinero, haceCuanto, resumenEntrega, textoOpcion } from "./logica.js";
@@ -50,6 +51,7 @@ export default function Bandeja() {
                 </button>
                 {abierta === p.code && (
                   <div className="tarjeta__cuerpo">
+                    <DescargasPdf code={p.code} items={[["bandeja", "", "Proforma PDF"], ["bandeja", "revision", "Guía de revisión PDF"]]} />
                     {(p.cabecera?.vendedor || p.cabecera?.referencia) && (
                       <p className="nota-suave">
                         {p.cabecera.referencia && `Papel N.º ${p.cabecera.referencia}`}{p.cabecera.referencia && p.cabecera.vendedor && " · "}
